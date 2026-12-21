@@ -84,7 +84,7 @@
 ---
 
 ### Stage 5｜UI 视觉设计 *(仅 L3；可与 Stage 6 并行)*
-- **5.1 执行**：基于定稿的 `04_ui_spec.md`，调用 `stitch-mcp` 创建/设计核心页面，提取并沉淀设计系统 `docs/DESIGN.md` 与页面产物至 `.stitch/`，并把 Stitch Project ID 写入 `PROJECT_STATE.md`。
+- **5.1 执行**：基于定稿的 `04_ui_spec.md`，调用 `stitch-mcp` 创建/设计核心页面，提取并沉淀设计系统 `docs/DESIGN.md` 与页面产物至 `ui/`，并把 Stitch Project ID 写入 `PROJECT_STATE.md`。
 - **5.2 强制自审清单（视觉与交互还原门禁）**：
   - [ ] `04_ui_spec.md` 列出的核心页面与关键状态是否均已出图？
   - [ ] 视觉稿中是否被模型顺手塞入了 PRD 未要求的装饰性图表、假通知铃铛或多余按钮？（若有，清理或标注忽略）

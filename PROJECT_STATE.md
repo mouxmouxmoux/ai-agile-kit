@@ -29,7 +29,7 @@
 | Stage 2 | 业务时序图 | `PENDING` | `docs/02_sequence.md` | - |
 | Stage 3 | PRD 规格说明书 | `PENDING` | `docs/03_prd.md` | - |
 | Stage 4 | UI 规划说明书 | `PENDING` | `docs/04_ui_spec.md` | - |
-| Stage 5 | UI 视觉设计 | `PENDING` | `.stitch/` & `docs/DESIGN.md` | - |
+| Stage 5 | UI 视觉设计 | `PENDING` | `ui/` & `docs/DESIGN.md` | - |
 | Stage 6 | 技术方案与数据模型 | `PENDING` | `docs/06_tech_spec.md` | - |
 | Stage 7 | 敏捷规划 | `PENDING` | TAPD / GitHub Milestones & Stories | - |
 | Stage 8 | 敏捷开发与 Bug 闭环 | `PENDING` | 代码仓库 + Tracker 状态 | - |

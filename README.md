@@ -115,7 +115,7 @@ AI 会一次性问你 **3 个选择题**：
 
 ### Stage 5｜UI 视觉设计 *(仅 L3；可与 Stage 6 并行)*
 - **怎么做**：AI 基于 `04_ui_spec.md` 调用 `stitch-mcp` 生成核心页面视觉稿，并收敛设计系统到 `docs/DESIGN.md`。
-- **产出物**：`.stitch/` 与 `docs/DESIGN.md`（Stitch Project ID 自动记入 `PROJECT_STATE.md`）
+- **产出物**：`ui/` 与 `docs/DESIGN.md`（Stitch Project ID 自动记入 `PROJECT_STATE.md`）
 - **你审什么**：视觉稿有没有被模型顺手塞进 PRD 没要求的假图表、消息红点或多余按钮？
 - **放行口令**：`UI 视觉设计定稿，锁版。`
 
