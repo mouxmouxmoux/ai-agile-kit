@@ -219,7 +219,8 @@ ai-agile-kit/
 ├── CLAUDE.md                 # Claude Code 极简入口（指向 AGENTS.md）
 ├── PROJECT_STATE.md          # 跨会话/跨 AI 状态中枢（分级、工具链、LOCKED 门禁、实时进度）
 ├── WORKFLOW.md               # Stage 0~9 完整 SOP + 分级裁剪 + 内置自审清单 + TAPD/GitHub 双轨手册
-└── templates/                # 6 份面向 AI 可执行的精炼模板（新项目实际产物统一输出到 docs/）
+└── templates/                # 7 份面向 AI 可执行的精炼模板（新项目实际产物统一输出到 docs/）
+    ├── 00_spec_l1.md         # L1 极简规格模板（1 页合并需求与技术，跳过 Stage 2~7）
     ├── 01_requirements.md    # 业务需求采集书模板（含 Out of Scope 清单）
     ├── 02_sequence.md        # 业务时序图模板（Mermaid 主干 + 异常分支表）
     ├── 03_prd.md             # PRD 规格模板（状态机、数值精度、权限矩阵、可测试 AC）
