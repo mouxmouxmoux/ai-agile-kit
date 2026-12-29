@@ -12,7 +12,7 @@
 - **一句话目标**：<说清本次要交付或审查什么、为什么做>
 
 ## 待审方案全文（仅 `check` 场景必填）
-> `check` 审查 Stage 3 / 6 / 7 / 9 时，在此粘贴待审文档全文或完整路径；Stage 7 规划位于 TAPD/GitHub 时，必须粘贴完整里程碑依赖与 Story 列表摘要。
+> `check` 审查各阶段（Stage 1~9）文档或规划时，在此粘贴待审文档全文或完整路径；Stage 7 规划位于 TAPD/GitHub 时，必须粘贴完整里程碑依赖与 Story 列表摘要。
 
 ```text
 [粘贴待审方案或规划摘要；work / review 场景写“不适用”]
@@ -37,7 +37,7 @@
   - `<path/to/file1>`
   - `<path/to/file2>`
 - **不要动的（硬红线）**：
-  - 严禁修改白名单外任何文件、严禁修改 `docs/` 与 `PROJECT_STATE.md`
+  - 严禁修改白名单外任何文件、严禁修改 `docs/` 与 `PROJECT_STATE.md`（若本次派工为结构化文档起草，仅在回复中输出草稿内容，由 Lead 核实后写入 `docs/`）
   - 严禁执行 `git commit` / `git merge` / `git push`
   - 严禁修改 TAPD / GitHub 状态或发表评论
   - 严禁再次转派其他 Agent
