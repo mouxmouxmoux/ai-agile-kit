@@ -13,7 +13,7 @@
 | Stage 2 业务时序图 | ⏭️ `SKIPPED` | ✅ | ✅ |
 | Stage 3 PRD 规格说明书 | ⏭️ `SKIPPED` | ✅ | ✅ |
 | Stage 4 UI 规划说明书 | ⏭️ `SKIPPED` | ⏭️ `SKIPPED` | ✅ |
-| Stage 5 Stitch UI 设计 | ⏭️ `SKIPPED` | ⏭️ `SKIPPED` | ✅ |
+| Stage 5 UI 视觉设计与 HTML 原型 | ⏭️ `SKIPPED` | ⏭️ `SKIPPED` | ✅ |
 | Stage 6 技术方案与数据模型 | ⏭️ `SKIPPED` *(并入 `docs/SPEC.md`)* | ✅ | ✅ |
 | Stage 7 敏捷规划（TAPD/GitHub） | ⏭️ `SKIPPED` | ✅ | ✅ |
 | Stage 8 敏捷开发与 Bug 闭环 | ✅（轻量自测） | ✅ | ✅ |
@@ -103,13 +103,16 @@
 
 ---
 
-### Stage 5｜UI 视觉设计 *(仅 L3；可与 Stage 6 并行)*
-- **5.1 执行**：基于定稿的 `04_ui_spec.md`，调用 `stitch-mcp` 创建/设计核心页面，提取并沉淀设计系统 `docs/DESIGN.md` 与页面产物至 `ui/`，并把 Stitch Project ID 写入 `PROJECT_STATE.md`。
+### Stage 5｜UI 视觉设计与 HTML 演示原型 *(仅 L3；可与 Stage 6 并行)*
+- **5.1 执行（Stitch 视觉设计）**：基于定稿的 `04_ui_spec.md`，调用 `stitch-mcp` 创建/设计核心页面，提取并沉淀设计系统 `docs/DESIGN.md` 与页面产物至 `ui/`，并把 Stitch Project ID 写入 `PROJECT_STATE.md`。
 - **5.2 强制自审清单（视觉与交互还原门禁）**：
   - [ ] `04_ui_spec.md` 列出的核心页面与关键状态是否均已出图？
   - [ ] 视觉稿中是否被模型顺手塞入了 PRD 未要求的装饰性图表、假通知铃铛或多余按钮？（若有，清理或标注忽略）
   - [ ] 设计 Token（配色、字体、圆角、间距）是否已收敛至 `DESIGN.md`？
-  - [ ] 用户已回复确认定稿 → 更新 `PROJECT_STATE.md` 为 `LOCKED`。
+  - [ ] 用户已回复确认 Stitch 视觉设计定稿。
+- **5.3 生成 1 页 HTML 演示原型（Stitch 定稿后）**：
+  - 在用户确认 Stitch 设计定稿后，基于定稿的 Stitch 视觉稿、`docs/DESIGN.md` 与 `docs/04_ui_spec.md`，生成 **1 页自包含 HTML 原型**（输出至 `ui/prototype.html`），供浏览器直接打开演示核心页面与关键交互流转（纯演示原型，使用 Mock 数据、无构建依赖，不作为生产代码，且严禁塞入 PRD 未定义的功能）。
+  - 演示原型经用户确认通过 → 更新 `PROJECT_STATE.md` 中 Stage 5 为 `LOCKED`。
 
 ---
 

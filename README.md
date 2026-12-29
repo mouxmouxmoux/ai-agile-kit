@@ -113,15 +113,19 @@ AI 会一次性问你 **3 个选择题**：
 - **怎么做**：AI 基于 PRD 规划极简路由、页面布局、交互控件、空态/加载态/错误态与高风险二次确认。
 - **产出物**：`docs/04_ui_spec.md`
 - **你审什么**：有没有本可以用 Tab/弹窗/抽屉却拆成多余页面的？PRD 的按钮和字段是不是 100% 映射上了？
-- **放行口令**：`UI 说明书定稿，锁版。接下来并行推进 Stage 5（Stitch）和 Stage 6（技术方案）。` *(也可以先做 5 再做 6)*
+- **放行口令**：`UI 说明书定稿，锁版。接下来并行推进 Stage 5（Stitch 视觉设计与 HTML 原型）和 Stage 6（技术方案）。` *(也可以先做 5 再做 6)*
 
 ---
 
-### Stage 5｜UI 视觉设计 *(仅 L3；可与 Stage 6 并行)*
-- **怎么做**：AI 基于 `04_ui_spec.md` 调用 `stitch-mcp` 生成核心页面视觉稿，并收敛设计系统到 `docs/DESIGN.md`。
-- **产出物**：`ui/` 与 `docs/DESIGN.md`（Stitch Project ID 自动记入 `PROJECT_STATE.md`）
-- **你审什么**：视觉稿有没有被模型顺手塞进 PRD 没要求的假图表、消息红点或多余按钮？
-- **放行口令**：`UI 视觉设计定稿，锁版。`
+### Stage 5｜UI 视觉设计与 HTML 演示原型 *(仅 L3；可与 Stage 6 并行)*
+- **怎么做**：
+  1. AI 基于 `04_ui_spec.md` 调用 `stitch-mcp` 生成核心页面视觉稿，并收敛设计系统到 `docs/DESIGN.md`。
+  2. 你确认 Stitch 视觉设计定稿后，AI 基于定稿视觉稿与 `docs/DESIGN.md` 生成 **1 页自包含 HTML 原型**（`ui/prototype.html`），浏览器直接打开即可演示核心界面与交互。
+- **产出物**：`ui/`、`docs/DESIGN.md` 与 `ui/prototype.html`（Stitch Project ID 自动记入 `PROJECT_STATE.md`）
+- **你审什么**：视觉稿与演示原型有没有被模型顺手塞进 PRD 没要求的假图表、消息红点或多余按钮？核心交互流转能否在单页 HTML 原型中直观演示？
+- **放行口令**：
+  - Stitch 定稿：`Stitch 设计定稿，请生成 1 页 HTML 演示原型。`
+  - 原型确认：`HTML 演示原型确认通过，Stage 5 锁版。`
 
 ---
 
