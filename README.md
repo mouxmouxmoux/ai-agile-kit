@@ -187,10 +187,10 @@ AI 会全自动完成以下 6 步闭环：
 | 角色 | 职责与边界 | 推荐配置示例（标准 `agent-cast` 成员名或自定义别名，填在 `PROJECT_STATE.md`） |
 | :--- | :--- | :--- |
 | **Lead（主控）** | 唯一对接你；拆解、派工、同步最新主干并亲自重跑验证、串行合并、提交与 Tracker 留痕 | `antigravity`（如 Antigravity · `Gemini 4 Neon`） |
-| **Advisor（顾问审计）** | 只读参与；动手前聊/审方案（`plan`/`check`）、完工后审改动（`review`）、卡壳时给第二意见（`ask`）；无否决权，**任意一轮**被标为 **高（Blocker）** 且 Lead 不采纳，或 2 轮后仍未闭环的高级分歧，由 Lead 登记升级由你裁决 | `codex` → `claude`（或自定义别名 `astra` → `opus`） |
+| **Advisor（顾问审计）** | 只读参与；动手前聊/审方案（`plan`/`check`）、完工后审改动（`review`）、卡壳时给第二意见（`ask`）；无否决权，**同一事项两轮 Advisor 复核须用底层不同模型交叉复核**；**任意节点**未决 `高（Blocker）` 分歧均由 Lead 登记升级由你裁决；**重要节点**若两轮仍就高级问题无法达成共识，Lead 会额外**询问你是否启动第 3 轮仲裁审核** | `codex`、`claude`（或自定义别名 `astra`、`opus`，本地 CLI 优先两两组合）→ `carbon(<底层模型>)`（最后兜底/第 3 轮仲裁） |
 | **Worker（执行子代理）** | 在独立 `git worktree` 内按 `templates/10_task_brief.md` 编码与自测；严禁越界改文件、提交、碰 Tracker 或再转派 | `codex` / `antigravity`（或自定义别名 `sol` / `neon`，可并行） |
 
-> 💡 **成员名与授权提示**：标准安装的 `agent-cast` 内置成员名为 `codex`、`claude`、`antigravity` 等；若你通过 `cast.py member` 注册了专属模型别名（如 `astra`、`opus`、`sol`、`neon`），在 Stage 0 填入 `PROJECT_STATE.md` 即可。Lead 调用 `agent-cast` 时必须显式传入 `--to <已授权成员> --me <Lead成员>`，只有你预先授权的备选顺位允许在单成员失败时自动切换。
+> 💡 **成员名与授权提示**：标准安装的 `agent-cast` 内置成员名为 `codex`、`claude`、`antigravity` 等；若你通过 `cast.py member` 注册了专属模型别名（如 `astra`、`opus`、`carbon`、`sol`、`neon`），在 Stage 0 填入 `PROJECT_STATE.md` 并注明底层实际模型即可（同一模型的本地 CLI 成员优先于其他通道）。Lead 调用 `agent-cast` 时必须显式传入 `--to <已授权成员> --me <Lead成员>`；仅当剩余可用且已授权的本地 CLI 成员无法组成异构组合时，才启用已授权兜底模型补位，第 3 轮仲裁则始终先征得你同意。
 
 **触发时机与并行协议**：
 - 完整的按风险分级审计矩阵（L1 单线程 vs L2/L3 必审节点）与 Stage 8 `git worktree` 并行隔离合并流程，以 [`WORKFLOW.md` 第五节](./WORKFLOW.md#五-多级-agent-协作协议lead--advisor--worker) 为唯一事实来源，本说明书不重复列举以防漂移。

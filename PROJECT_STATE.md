@@ -16,7 +16,7 @@
 | **UI 设计工具** | `待选择 (stitch / none)` | L3 默认 `stitch`；L1/L2 填 `none` |
 | **Stitch Project ID** | `待填写 / N/A` | 关联的 Stitch 项目 ID |
 | **标准验证命令** | `待填写` | Stage 6 / M0 锁定（如 `npm test && npm run build`），Stage 8 必跑 |
-| **多 Agent 角色绑定** | `待确认（Stage 0 填写）` | 填写本机 `agent-cast` 成员名及已授权备选顺位（示例：`Lead: antigravity \| Advisor: astra → opus \| Worker: sol, neon`）；未确认前不自动外发 |
+| **多 Agent 角色绑定** | `待确认（Stage 0 填写）` | 填写本机 `agent-cast` 成员名（注明底层模型与通道）、本地 CLI 优先顺位、允许自动补位切换的已授权顺位与兜底模型（示例：`Lead: antigravity \| Advisor: astra(gpt-6.3-astra CLI), claude(opus CLI) 优先两轮异构 → 自动补位/兜底: carbon(<底层模型与通道>)（第3轮仲裁单独询问） \| Worker: sol, neon`）；未确认前不自动外发 |
 | **并行与审计策略** | `并发上限: 2 \| 审计: 按风险分级` | L1 填 `单线程 / 按需`；L2/L3 见 `WORKFLOW.md` 第五节 |
 
 ---
@@ -43,7 +43,7 @@
 ## 3. 开发期实时进度（Stage 8 使用，单线程/并行通用）
 
 - **当前 Milestone**：`待开始`（基线 Commit SHA：`待记录`，供里程碑审查 `--diff` 使用）
-- **未决高级分歧（待用户裁决）**：`无`
+- **未决高级分歧（待用户裁决）**：`无` *(格式：`<节点/Story> | 分歧摘要 | 已参与轮次与成员 | 用户选择：直接裁决 / 启用第3轮(<成员>)`)*
 
 | Story / Issue | 风险等级 | 执行者（Lead/Worker） | 分支 / Worktree | 任务基线 SHA | 失败对象与轮次 | 状态 | 阻塞 / 交付进度 / 备注 |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
