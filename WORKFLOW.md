@@ -39,7 +39,7 @@
 | **Stage 8** | `PROJECT_STATE.md` + 当前 Story/Bug + 权威文档（`03/04/06/DESIGN`）**相关章节** *(L1 仅读 `docs/SPEC.md`；里程碑审查按基线 diff 审查)* | `templates/10_task_brief.md` *(派工/审计按需)* |
 | **Stage 9** | `PROJECT_STATE.md` + `docs/03_prd.md` + `docs/06_tech_spec.md` *(L1 仅读 `docs/SPEC.md`)* + 测试/构建输出 | `templates/09_release_gate.md` *(L1 跳过)* |
 
-> **交接单加载例外**：在各阶段触发 Worker 派工（含文档草稿起草）、一般审核（它审）或重要节点 Advisor 审计时，均允许按需加载 `templates/10_task_brief.md`。
+> **交接单与辅助脚本加载例外**：在各阶段触发 Worker 派工（含文档草稿起草）、一般审核（它审）或重要节点 Advisor 审计时，允许按需加载 `templates/10_task_brief.md` 并直接按命令行调用 `tools/agile_cast.py`；**严禁在日常业务阶段将 `tools/agile_cast.py` 源码读入上下文**（防 Context Rot）。
 
 ---
 
@@ -56,12 +56,12 @@
 1. **AI 向用户提出 3 个启动问题**（一次问清）：
    - 本项目的一句话目标是什么？属于 **L1（微型原型）/ L2（无UI后端/脚本）/ L3（全栈业务系统）** 哪一档？
    - 项目管理工具选 **TAPD**、**GitHub** 还是 **无需（L1）**？
-   - **模型与审核档位配置**（一次性确认并写入 `PROJECT_STATE.md`，后续全流程自动按配置执行，无需每次显式指定；同时若为 L3 确认是否启用 **Stitch MCP**）：
-     - **Lead（主控调度）**：当前主控 AI 的 `agent-cast` 成员名（AI 可先列出本机默认识别结果供用户顺带确认，供 `--me <Lead成员>` 使用）；
-     - **一般审核（默认它审）**：普通阶段门禁（Stage 1.2/2.2/4.2/5.2、L1 门禁）与低/普通风险 Story 使用的只读模型（本机 `agent-cast` 成员名及底层模型）；
-     - **重要节点审核 & 异构双重审核** *(L2/L3)*：第 1 轮重要节点审核成员、第 2 轮异构交叉复核成员（底层模型须与第 1 轮不同且优先跨家族，本地 CLI 优先）；
-     - **自动补位 / 兜底与第 3 轮仲裁** *(可选)*：成员不可用时的已授权自动补位顺位，以及第 3 轮仲裁候选模型（第 3 轮仲裁仍须每次单独询问用户）；若本机未安装 `agent-cast`，可在 Stage 0 一次性预授权 `native-subagent`（本项目统一降级为原生只读 Subagent，后续无需逐点重复询问）；
-     - **Worker（常规执行）** *(L2/L3 推荐)*：默认承担边界清晰的编码与结构化文档的成员（如轻量高性价比模型）。
+   - **多 Agent 成员声明表（+ L3 是否启用 Stitch）**：一次性确认并写入 `PROJECT_STATE.md` 第 1.1 节的声明式表格（含 `成员名 / 模型家族 / 底层模型说明 / 授权用途`，**表格行序即同级自动切换顺位**），后续全流程由 `tools/agile_cast.py` 自动按“级别 / 阶段 / 风险 / 关卡 / 轮次”路由并校验异构，无需每次手动指定模型：
+     - `lead`：当前主控 AI 的 `agent-cast` 成员名（跨工具切换时通过 `--me <当前宿主成员>` 覆盖）；
+     - `worker` *(L2/L3 推荐)*：承担边界清晰编码与文档草稿的成员（如 `dsh`，排在兼具 `light-review` 的成员之前以免锁死轻审）；
+     - `light-review`：普通阶段门禁（Stage 1.2/2.2/4.2/5.2、L1 门禁）、低/普通风险 Story 与第一关 Spec 审查；
+     - `deep-review` & `cross-review` *(L2/L3)*：第 1 轮重要节点审核与第 2 轮跨家族异构复核；
+     - `fallback` & `arbiter` *(可选)*：主池无异构候选时的自动补位，以及经用户授权后的第 3 轮仲裁候选；若本机未安装 `agent-cast`，可在 Stage 0 预授权 `native-subagent` 统一走原生只读 Subagent。
 2. **产出**：更新 `PROJECT_STATE.md` 基础配置，把被裁剪的阶段标为 `SKIPPED`，将 Stage 0 标为 `LOCKED`，自动进入 Stage 1。
 
 ---
@@ -162,9 +162,9 @@
    - **高风险逻辑强制 TDD**：凡涉及**权限隔离、状态机流转、金额/份额/数值精度、核心安全校验**的代码，必须先编写会失败的测试用例（Red），确认失败并保留失败输出后再编写业务实现跑绿（Green），严禁写完代码凑假测试或弱化断言迁就错误实现。（M0 脚手架须率先配好测试运行器并把验证命令写入 `PROJECT_STATE.md`；纯 UI 布局/样式微调免写单测，以 Build 通过与视觉核对为准。）
    - **3 次失败熔断**：同一测试或构建连续修复 **3 轮仍未通过**时，立即停止盲目试错，向用户汇报“已验证假设 + 原始报错日志 + 2 个候选方向”（若发现历史模块存量缺陷或触发 3 次熔断，按 8.2 边界先建 Bug 单留痕）。
    - 若遇小范围 Spec 补充，先更新对应文档并记录 `PROJECT_STATE.md` 变更日志，再改代码；若遇大范围流程/架构变更，暂停问用户。
-5. **验证前置与双阶段冷眼审查（Two-Stage Review）**：所有代码改动必须先由确定性构建/测试跑通 `PROJECT_STATE.md` 中的标准验证命令且由 Lead 亲自核验全绿后，再进入外部审计（避免用高阶模型肉眼抓语法或单测错误）；合入主干/更新 Tracker 状态前，必须按固定顺序完成两道关卡审查（分级口径统一：**高 = Blocker、中 = Major、低 = Minor（仅供参考，不阻断交付）**）：
-   - **第一关（Spec 合规审查）**：逐条对照 PRD 与 Story AC，检查是否 100% 满足、有无漏项、有无越界多加功能（默认按 `PROJECT_STATE.md` 的**一般审核**绑定只读它审；仅当已在 Stage 0 预授权 `native-subagent` 或不可用且经用户同意降级时，方可使用原生只读 Subagent，严禁以 Lead 自审替代）。
-   - **第二关（代码质量与安全审查）**：检查数值精度类型（严禁 Float 存金额）、时区统一、越权与空值边界、配置/鉴权/数据连接安全、无硬编码密钥。按第五节风险分级矩阵自动调用对应审核档位（`review`）执行；**若审查后修改了代码，必须重新跑通标准验证命令，确保最终提交与交付证据对应同一份代码**。
+5. **验证前置、审前建候选提交与双阶段冷眼审查（Two-Stage Review）**：所有代码改动必须先由确定性构建/测试跑通 `PROJECT_STATE.md` 中的标准验证命令且由 Lead 亲自核验全绿，**并先在当前工作分支形成本地 `Candidate Commit`（确保工作区干净、`--diff <base-sha>` 完整覆盖全部改动且 `<base-sha> != HEAD`，防 `cast.py --diff <base>...HEAD` 漏审未提交修改）**，再通过 `tools/agile_cast.py prepare-review` 进入外部审计；合入主干/更新 Tracker 状态前，必须按固定顺序完成两道关卡审查（分级口径统一：**高 = Blocker、中 = Major、低 = Minor（仅供参考，不阻断交付）**）：
+   - **第一关（Spec 合规审查）**：逐条对照 PRD 与 Story AC，检查是否 100% 满足、有无漏项、有无越界多加功能（由 `prepare-review --gate spec` 自动路由至 `light-review`；仅当已在 Stage 0 预授权 `native-subagent` 或不可用且经用户同意降级时，方可使用原生只读 Subagent，严禁以 Lead 自审替代）。
+   - **第二关（代码质量与安全审查）**：检查数值精度类型（严禁 Float 存金额）、时区统一、越权与空值边界、配置/鉴权/数据连接安全、无硬编码密钥。由 `prepare-review --gate quality --diff <base-sha>` 按第五节风险分级矩阵自动调用对应审核档位执行；**若审查后修改了代码，必须先 `--amend`（已推送分支则追加提交）并重新跑通标准验证命令，确保最终提交、二审 diff 与交付证据对应同一份代码**。
 6. **提交与交付留痕**：双检通过且最终验证全绿后，由 **Lead** 按 Tracker 模式形成 **1 Story = 1 独立可回滚提交**（Commit 注明 Story/Issue ID，如 `feat(story-101): ...`）：
    - **TAPD 模式**：合入主分支形成单次提交，更新 Story 状态为 `测试中 / 已实现` 并发表评论；
    - **GitHub 模式**：推送 `feat/issue-<id>` 分支提 PR（正文 `Closes #<id>`，采用 Squash Merge 保证默认分支仅留 1 个提交）并发表评论；无分支保护且获授权时由 Lead 合入，有分支保护则待用户合入（建议开启“合入前要求分支与主干同步”；**已推送的 PR 若落后主干，采用 `git merge` 或 GitHub `Update branch` 同步，严禁 rebase 后 `git push --force`**）。**PR 合入后必须切回主干执行 `git fetch && git pull --ff-only` 同步远程主干；若发现等待期间有其他提交先合入，Lead 须在最新主干重跑一次标准验证命令（失败则按 8.2 建 Bug 单）**。
@@ -179,7 +179,7 @@
 - **Bug 修复闭环（Systematic Debugging）**：验收或测试产生 Bug 后，禁止盲猜试错，严格按 4 步闭环处理：
   1. **先复现**：拉取未关闭 Bug，先构造最小复现步骤（优先写成一条失败的回归测试用例）；
   2. **定根因**：基于日志/代码证据确认根因，严禁靠“多试几次改代码”碰运气（连续 3 轮修复仍未复现/跑绿时触发熔断，暂停汇报）；
-  3. **最小修复与高风险审计**：实施最小范围改动，跑通新增的回归用例及全量相关测试（保留真实命令输出作为证据）；**普通 Bug 若已有新增确定性回归用例（先败后通）覆盖，可走确定性回归闭环（无回归测试覆盖时走一般审核它审）**；**若属于高风险 Bug（涉及权限/状态机/数值精度/安全/鉴权与数据连接配置）**，回归跑通后须执行外部审计（L2/L3 必走**重要节点审核** `review`，L1 默认走**一般审核** `review`，重要节点审核可选），逐条核实发现，若有二次修改须重新跑通回归测试后再关单；
+  3. **最小修复与高风险审计**：实施最小范围改动，跑通新增的回归用例及全量相关测试（保留真实命令输出作为证据）；**非高风险 Bug（低/普通风险）若已有新增确定性回归用例（先败后通）覆盖，可走确定性回归闭环（`prepare-review --has-regression-test` 返回跳过；无回归测试覆盖时走 `light-review` 它审）**；**若属于高风险 Bug（涉及权限/状态机/数值精度/安全/鉴权与数据连接配置）**，回归跑通后须先建本地 `Candidate Commit` 再通过 `prepare-review --target-type bug --risk high --diff <base-sha>` 执行外部审计（L2/L3 必走 `deep-review`，L1 默认 `light-review`），逐条核实发现，若有二次修改须 `--amend` 并重跑回归测试后再关单；
   4. **关单留痕**：更新 Bug 状态为已解决/待回归，评论固定注明：**① 根因 ② 修复文件 ③ 回归测试结果（附真实命令输出摘要） ④ 审计摘要（高风险 Bug 且已执行审计时填写） ⑤ 防复发经验（1 句话：为何漏测或后续测试注意点）**。
 
 ---
@@ -232,40 +232,39 @@ AI 根据 `PROJECT_STATE.md` 中的 `Tracker` 字段自动选用对应通道：
 | 3 次失败熔断触发时 | 可选 | 推荐 | 推荐 | `ask` 拿第二意见（不得延后停手或替代建单） |
 | **Stage 9 Release Gate** | 一般审核（重要节点审核可选） | **重要节点审核（必须）** | **重要节点审核（必须）** | `check`（L2/L3 重要节点审核第 1 轮；L1 一般审核） |
 
-**审计回应与高级分歧规则**：
-1. **按表自动路由并显式传参**：Lead 自动读取 `PROJECT_STATE.md` 中对应档位（一般审核 / 重要节点审核 / 异构双重审核）的已授权成员执行，**无需用户每次显式指定**；调用 `agent-cast` 时仍**必须显式传入 `--to <PROJECT_STATE 已授权成员> --me <Lead成员>`**，严禁省略 `--to` 导致工具按本机其他未授权顺位派发。
+**审计回应与高级分歧规则（由 `tools/agile_cast.py prepare-review` 强制校验）**：
+1. **声明表自动路由并显式传参**：Lead 通过 `python tools/agile_cast.py prepare-review` 自动读取 `PROJECT_STATE.md` 第 1.1 节成员声明表（优先跨模型家族，同级按表格行序；成员处于冷却期可传 `--skip-member` 跳过；模型比对自动剥离 `-low/-medium/-high/-xhigh/-max/-none` 后缀），自动生成主仓 `.ai-agile/tasks/` 冻结任务快照并输出显式 `--to <已授权成员> --me <Lead成员>` 命令（支持 Stage 6 `--gate plan`、阶段 `--gate stage`、代码 `--gate spec/quality`、熔断 `--gate ask`），严禁省略 `--to` 或将 `.ai-agile/board/` 追溯板原文直接喂给下游模型。
 2. Lead 对 Advisor 返回的每条 `高 / 中` 问题须回代码/文档核实，并以固定格式留痕：`轮次/成员（底层模型） | 编号 | 级别 | 核实结论 | 处置（采纳并修复 / 不采纳+理由）`。
 3. **异构两轮交叉复核（凡同一审计事项触发第 2 轮复核均适用）**：
-   - **模型搭配与优先级（跨家族优先）**：**执行者与审计者之间、以及同一审计事项的第 1 轮与第 2 轮 Advisor 复核之间，均必须使用底层实际模型不同的成员（并优先跨模型家族，避免同源相关错误盲区）**（异构判定以底层实际模型为准，而非仅看成员别名）。具体顺位以 `PROJECT_STATE.md` 已授权绑定为准：**本地 CLI 成员优先**两两组合，**兜底模型最后**（示例：Worker `dsh(deepseek)` → 一般审核 `sol(gpt-6.2-sol)`；重要节点由本地 CLI `astra(gpt-6.3-astra)` 与 `opus(claude-opus-5-5)` 跨家族互为第 1/2 轮，同一模型的本地 CLI 成员优先于其他通道；`carbon(gemini-4-carbon)` 作为最后兜底/第 3 轮仲裁）。当剩余可用且已授权的本地 CLI 成员无法组成异构组合时，方可在已授权顺位内启用兜底模型补位；若仍无法凑成异构组合，**必须先询问用户**，严禁静默复用同一模型。
-   - **第 2 轮交接方式**：因切换异构模型，第 2 轮采用新会话显式传入 `--to <第2轮异构成员> --me <Lead成员>`，并要求第 2 轮模型**先独立审查完整变更，再对照第 1 轮结论与 Lead 回应表核验闭环**（减少锚定效应），同时在交接单/消息中**必传**：① 完整范围的待审变更 ② 本轮修复摘要 ③ 第 1 轮原始审查结论与 Lead 回应表（可复用 `templates/10_task_brief.md` 复核材料区块）：
-     - **代码 `review`（单 Story / Bug）**：统一传完整候选范围基线 `--diff <base-sha>`（并行模式传 `--diff <latest-main-sha>`；未推送分支可先 `amend` 进候选提交，已推送分支追加修复提交或确认 `--diff <base-sha>` 已覆盖工作区改动，严禁仅传 `--diff HEAD` 导致漏看原始改动）；
-     - **文档/规划 `check`（含 Stage 7 Tracker 规划）**：直接附上修改后的方案全文或更新后的规划摘要（不依赖 Git diff）；
-     - **里程碑 `review`**：修复已合入主干后传 `--diff <milestone-base-sha>`。
+   - **模型搭配与优先级（跨家族优先）**：执行者与审计者之间、以及同一审计事项的第 1 轮与第 2 轮复核之间，**必须使用归一化底层模型不同的成员（优先跨模型家族）**；授权顺位耗尽仍无合法异构候选时脚本非零报错，**必须先询问用户**，严禁静默复用同一模型。
+   - **第 2 轮交接方式**：采用新会话并通过 `prepare-review --round 2 --round-notes-file <修复摘要+前轮结论+回应表>` 生成两段式冻结任务快照（第一段提示先独立审视完整变更，第二段再核验隔离块内的前轮结论与回应表，注明为提示级软约束）：
+     - **代码 `review`（单 Story / Bug / 里程碑）**：强制传 `--diff <base-sha>` 且目标工作区必须干净、`<base-sha> != HEAD` 并为 `HEAD` 祖先（未推送分支先 `--amend` 进候选提交，已推送分支追加修复提交）；
+     - **文档/规划 `check`（含 Stage 7 Tracker 规划）**：通过 `--context-file` 附上修改后的方案全文或更新后的规划摘要。
    - **高级问题闭环、分歧升级与第 3 轮仲裁**：
-     - **高级问题闭环路径**：**首轮**被标为 `高（Blocker）` 的问题，采纳修复后必须经第 2 轮异构模型复核确认闭环；**第 2 轮**交叉查漏首次发现的 `高（Blocker）` 修复后，若属重要节点则按下方规则询问用户是否启动第 3 轮确认或直接裁决（非重要节点由用户裁决）；**第 3 轮封顶**，结果直接交用户最终拍板，不再追加轮次。
-     - **未决高级分歧升级（全节点适用）**：**任意节点、任意一轮**被标为 `高（Blocker）` 且 Lead 选择不采纳、两轮异构 Advisor 就高级问题结论冲突，或 2 轮后仍未闭环的 `高` 级问题，由 Lead 独立记入 `PROJECT_STATE.md` 的“未决高级分歧”（注明已参与轮次、成员/模型与分歧摘要）并升级用户（不以第 2 轮未重复提及视为结案）；中/低级常规细节由 Lead 决定并留痕，不触发仲裁。
-     - **重要节点共识失败须询问用户是否开启第 3 轮**：在重要节点（即 5.1 矩阵中 L2/L3 标为“必须”的节点：**Stage 3 PRD、Stage 6 Tech Spec、Stage 7 敏捷规划、Stage 8 高风险 Story / 8.2 高风险 Bug、Milestone 集成验收、Stage 9 Release Gate**；L1 按需），若两轮审核就高级问题无法达成共识（两轮结论冲突、Lead 不采纳任一轮高级发现或 2 轮后高级问题未闭环），Lead 须汇总两轮证据与分歧点并**明确询问用户**：① 由用户直接裁决，或 ② **启用第 3 轮仲裁审核**（优先引入未参与前两轮的第三/兜底模型，如前两轮为 `astra` + `claude`/`opus` 时第 3 轮用 `carbon`；若已无未参与前两轮的已授权模型，亦须说明并由用户指定）。未经用户同意不得自行开启第 3 轮，且须在 `PROJECT_STATE.md` 记录用户选择；**最多 3 轮封顶**。
-4. **授权降级策略**：仅当单成员失败（或为满足异构补位）且备选成员在用户于 `PROJECT_STATE.md` **预先授权的自动切换顺位列表**内、且底层实际模型**不与本次执行者及首轮重复**时（且非用户本次显式点名），方可自动切换并注明原因；若用户已在 Stage 0 预先授权 `native-subagent`（如本机未安装 `agent-cast`），则直接按该预授权使用原生只读 Subagent 执行，无需逐点重复询问；否则，若用户显式点名特定成员、无已授权异构备选（含降级为原生只读 Subagent 与 Lead 同模型的情况）或整个 `agent-cast` 不可用，**必须先询问用户确认是否切换、允许同模型复核或降级为原生只读 Subagent**，严禁私自将方案/代码发往未授权模型或静默跳过。
+     - **高级问题闭环路径**：首轮 `高（Blocker）` 修复后须经第 2 轮异构复核确认闭环；第 2 轮首次发现的高级问题修复后，具备仲裁资格的必审重要节点按下方规则询问用户是否启动第 3 轮（普通节点与跨模块普通 Story 由用户直接裁决）；**第 3 轮封顶**。
+     - **未决高级分歧升级（全节点适用）**：任意节点、任意一轮的高级分歧均由 Lead 按规范键名（如 `stage-3` / `story-101` / `bug-12` / `milestone-M1`）记入 `PROJECT_STATE.md`“未决高级分歧”栏并升级用户。
+     - **第 3 轮强门禁校验**：仅 L2/L3 必审重要节点（**Stage 3 / 6 / 7 / 9、高风险 Story/Bug、Milestone 集成**；不含跨模块普通 Story）支持 `--round 3`，且 `prepare-review` 直接校验 `PROJECT_STATE.md` 中存在对应规范键名且明确写有 `用户选择：启用第3轮(<成员>)` 的记录并校验 `arbiter` 用途与异构；未经用户同意直接拒绝。
+4. **授权降级策略**：单成员失败或冷却时，在已授权顺位内通过 `--skip-member` 切换并显式留痕；若用户显式点名表外/非审查用途成员（`--override-member`），须用户确认并附加 `--allow-unlisted-override`（禁止自动切换备选）；未装 `agent-cast` 时沿用 Stage 0 预授权的 `native-subagent`。
 
-### 5.2 Stage 8 并行执行与 Worktree 隔离协议（仅 L2 / L3）
+### 5.2 Stage 8 并行执行、Worktree 隔离与全批守卫协议（仅 L2 / L3）
 
-1. **并行前置判定（全部满足才可并行，任一不满足走串行）**：
-   - 属于同一 Milestone，且彼此无先后依赖；
-   - Lead 已为每条拟并行 Story 列出**可改文件白名单**（无论是否 >3 文件；Windows 下统一斜杠与小写比对），确认文件集严格不相交；
-   - 不涉及 DB 迁移、公共类型定义、共享路由/入口配置；
-   - **外部状态隔离**：测试与运行不共享可变外部状态（独立测试库/内存库/Mock，严禁多个 Worker 共用同一 `DATABASE_URL` 或真实业务凭据/回调）；
-   - 并行数不超过 `PROJECT_STATE.md` 中的并发上限（默认 `2`，稳定后可调至 `3`）。
-2. **开工与派工（Lead 执行）**：
-   - 先按 8.1 完成拉取 AC、阻塞检查、更新 Tracker 为 `开发中 / in-progress` 并记录 `PROJECT_STATE.md`；**先同步最新主干**（有远程时 `git fetch && git pull --ff-only`），确认已 `LOCKED` 的规格文档已提交并同步至远程主干（有分支保护走 PR），将当前与远程对齐的主干 `HEAD` 记为本批任务的**任务基线 SHA**（区分于 Milestone 启动时记录的**里程碑基线 SHA**）；
-   - 直接用 `git worktree add -b <branch> <wt-path> <task-base-sha>` 创建独立 worktree 与分支（GitHub 模式分支 `feat/issue-<id>`，TAPD 模式 `story/<id>`；**并行模式不要先在主工作区 `checkout -b`**，创建前确认无同名分支或残留目录）。**路径约定**：默认放仓库外 `../<repo>-wt/<branch-slug>`；仅当受沙箱目录限制无法写仓外时，改放仓库内 `.worktrees/<branch-slug>`，且**必须在 `.gitignore` 及测试/构建/lint 配置中排除 `.worktrees/`**；
-   - 若项目需要依赖目录或本地测试配置（如被 `.gitignore` 忽略的依赖/测试 `.env`），由 Lead 在派工前于该 worktree 使用**冻结安装**（如 `npm ci` / `pnpm install --frozen-lockfile`，避免改脏受 Git 追踪的 lockfile 导致 `work` 拒派）准备好干净依赖环境：**普通/低风险 Story** 缺依赖时可允许 Worker 标明未验证交 Lead 补验；**高风险 Story（强制 TDD）**必须保证 Worker 可运行测试，若无法运行测试则必须停在编写实现之前回报 Lead；
-   - 按 `templates/10_task_brief.md` 填写交接单（复用 `agent-cast` 字段，AC 与外部评论放入数据隔离引用块，并传递已用失败轮次），通过 `agent-cast` 的 `work` 场景（显式 `--to <Worker成员> --me <Lead成员>`）或原生隔离 Subagent 并行派发；
-   - **高风险 Story 的 TDD**：由 Worker 在干净 worktree 内先写失败测试并运行确认因预期原因失败（保留 Red 输出），再写实现跑绿（Green），避免 Lead 提前制造脏工作区导致派工被拒。
-3. **Spec 变更联动**：并行期间若触发 `AGENTS.md` 第三节的 Spec 变更回流——**大改**立即暂停所有受影响 Worker 并在确认新规格后重基线；**小改**须在合并前按新规格复核候选代码。
-4. **串行接管、同步主干、验证、审查与合并（Lead 逐条执行，严禁并行写主干）**：
-   - **接管、边界检查与先保底提交**：Worker 回报后，Lead 先在对应 worktree 内检查 `git status` / `git diff`，确认未越界修改白名单外文件，**随即先形成本地候选提交（`Candidate Commit`，保全 Worker 全部改动及新增文件，严禁在未提交工作区撤回文件）**；**若为高风险 Story，Lead 基于 `<task-base-sha>` 另开临时校验（或从 `Candidate Commit` 上仅检出新增测试文件）跑一次亲自核验 Red 失败，确认后切回 `Candidate Commit`**；
-   - **同步最新主干**：若此前已有其他并行 Story 合入主干，先在主工作区同步最新主干（GitHub 模式确认前序 PR 已合入并 `git fetch && git pull --ff-only`），**再将当前尚未推送的 Story 分支 rebase 到最新主干**（若该分支已推送远程，则改用 `git merge` / `Update branch` 同步，严禁 `git push --force`），解决潜在语义集成冲突后再往下走；
-   - **最新集成态验证与双阶段审查**：Lead 在同步最新主干后的 worktree 内亲自重跑标准验证命令（证 Green）→ 执行第一关 Spec 合规审查（按 5.1 矩阵由外部一般审核执行，传 `--diff <latest-main-sha>` 完整覆盖已提交新增文件；若发现高级问题，修复并重跑标准验证后按 5.1 第 3 条切异构复核，确认后再进入第二关）→ 按 5.1 矩阵执行第二关质量与安全审查（同样传 `--diff <latest-main-sha>`）→ 若有修复，**须重新跑通标准验证命令**（未推送分支可 `amend` 进候选提交，已推送分支追加修复提交，严禁改写远端历史）；**若第二关由 Advisor 审计且触发复核条件，按 5.1 第 3 条切换异构模型传 `--diff <latest-main-sha>`（并附本轮修复摘要、第 1 轮结论与 Lead 回应表）进入第 2 轮交叉复核**；
-   - **落地单次可回滚提交**：全部通过且最终验证对应同一份代码后，Lead 将候选提交整理为 1 个干净提交（`feat(story-<id>): ...`）；TAPD 模式合入主干并更新状态与评论；GitHub 模式推送 `feat/issue-<id>` 提 PR（`Closes #<id>` + Squash Merge）并发表评论，待 PR 合入后立即切回主干执行 `git fetch && git pull --ff-only`（若等待期间有其他提交先合入，在最新主干重跑一次标准验证命令）；
-   - **留痕与清理**：同步 `PROJECT_STATE.md`，确认提交已落地主干后执行 `git worktree remove <path>` 并清理本地分支（TAPD 模式 `git branch -d <branch>`；GitHub Squash Merge 模式在确认 PR 已合入后执行 `git branch -D <branch>`）。若失败需保留现场排查，在 `PROJECT_STATE.md` 注明路径与原因。
-5. **熔断累计规则**：同一 Story / 同一测试 / 同一 Bug 的失败修复轮次在 `PROJECT_STATE.md` 与 `Task Brief` 中**跨 Worker 累计传递**，连续 **3 轮仍失败**时立即触发熔断停手并汇报用户，绝不因重新派工或更换 Worker 清零计数。
+1. **并行前置准入（`tools/agile_cast.py preflight --plan <batch.json>` 硬校验）**：
+   - 仅 L2/L3 允许并行（L1 拒绝），且前置阶段（Stage 3/6/7 及 L3 的 Stage 4）均已 `LOCKED`；
+   - 属于同一 Milestone，显式声明无相互依赖、不涉及 DB 迁移/公共类型定义/共享路由入口，且并发数 ≤ `PROJECT_STATE.md` 并发上限（默认 `2`，稳定后可调至 `3`）；
+   - **白名单零交集与红线**：支持精确路径与 `/` 结尾目录前缀（禁 `*`/`?`/`..`/绝对路径/盘符相对路径/`.git`/`.ai-agile/`/`.worktrees/`/`docs/`/`tools/`/`PROJECT_STATE.md` 等），跨平台统一小写校验无相等与父子重叠；
+   - **外部状态隔离预检**：`preflight` 检测当前环境中的高危共享变量（如 `DATABASE_URL`、`REDIS_URL`、`PROD_*`），确认已隔离测试库方可通过 `--allow-inherited-env` 放行。
+2. **开工留痕、批量隔离区与宿主后台并发（`prepare-work`）**：
+   - **Step 1（主干对齐）**：Lead 同步远程主干 → 在 `PROJECT_STATE.md` 登记本批开工留痕并提交（**GitHub 无分支保护模式须先 `git push` 对齐 `origin/main`，受保护主干走 PR 或不在本地制造未同步孤立提交**）→ 取与远程对齐的 `HEAD` 作为 `task_base_sha` 写入 `batch.json`；
+   - **Step 2（批量建 worktree 与基线指纹）**：运行 `python tools/agile_cast.py prepare-work --plan <batch.json> --me <lead> [--setup-cmd "<冻结安装命令>"]`——自动跑 `preflight` → 批量 `git worktree add`（默认仓外 `../<repo>-wt/<slug>`；仓内 `.worktrees/` 须同步排除测试/构建/lint）→ 可选执行冻结安装并校验工作区干净 → 在主仓 `.ai-agile/tasks/` 生成冻结任务快照并追加 `.ai-agile/board/` 人类追溯板 → **在全部 `.ai-agile/*` 落盘后计算并打印 `--baseline-digest <sha256>`**（覆盖主仓状态、敏感忽略文件哈希、`.git/hooks|config|info/exclude` 及剔除本批分支后的 `for-each-ref`）；
+   - **Step 3（宿主后台并发执行）**：Lead 使用宿主自带的后台并行命令同时拉起 `prepare-work` 输出的多条 `cast.py run work` 命令（结构化文档草稿改用 `prepare-draft` 走只读 `ask` 通道，不建 worktree）。
+3. **全批一次性事后越界检测（`verify-guard`，定位于纵深防御事后检测）**：
+   - 待本批所有并发 Worker 全部结束（完成 / 超时 / 异常），**在任何人动主仓或建 `Candidate Commit` 之前**，Lead 一次性运行 `python tools/agile_cast.py verify-guard --plan <batch.json> --baseline-digest <sha256> --results "<id1>:<code1>,..."`：
+     - **共享环境异常（`SHARED_ENV_VIOLATION`）**：主仓、敏感忽略文件、`.git` 内部配置/钩子或批外分支变化 → **暂停整批并告警，严禁交付任何条目**；
+     - **单条异常（`FAILED_ABORTED`）**：退出码非 `0`、擅自 `commit`/切分支、白名单越界（统一 `-z` 解析重命名双端与软链接）→ 保留现场并移出交付列表（触及熔断立即回写 `PROJECT_STATE.md`），不阻塞同批正常通过的 Story。
+4. **Spec 变更联动**：并行期间若触发 `AGENTS.md` 第三节的 Spec 变更回流——**大改**立即暂停所有受影响 Worker 并在确认新规格后重基线；**小改**须在合并前按新规格复核候选代码。
+5. **串行集成、最新集成态双关审查与安全回收（Lead 仅对 `GUARD_PASSED` 条目逐条执行）**：
+   - **候选提交与高风险 Red 核验**：Lead 审阅 diff 并形成 `Candidate Commit`；高风险 Story 基于 `<task-base-sha>` 单独检出新增测试亲自复现 Red 失败，确认后切回 `Candidate Commit`；
+   - **同步最新主干**：前序 Story 合入后先同步主干（GitHub 确认前序 PR 已合入并 `git fetch && git pull --ff-only`），未推送分支 `rebase` 到最新主干（已推送分支改用 `git merge` / `Update branch`，严禁 `git push --force`）；
+   - **最新集成态完整验证与双关审查（无任何豁免分支）**：在同步最新主干后的 worktree 内亲自重跑标准验证命令（证 Green）→ 通过 `prepare-review --diff <latest-main-sha>` 依次完整完成第一关 Spec 合规审查与第二关质量安全审查（若有修复须 `--amend` 并重跑标准验证）；
+   - **落地提交与安全清理（`cleanup`）**：整理为 1 个干净提交（`feat(story-<id>): ...`），按 TAPD / GitHub 模式合入并回写 `PROJECT_STATE.md`（GitHub 模式可将回写并入该 Story PR 的最终 Squash 提交）→ 运行 `python tools/agile_cast.py cleanup`（**先校验 `merge-base --is-ancestor` 或 Squash Merge 的 `--confirm-pr-merged --merged-head <sha>`，再移除 worktree 与分支**；失败/中止分支显式使用 `--discard-aborted` 清理）。
+6. **熔断累计规则**：同一 Story / 同一测试 / 同一 Bug 的失败修复轮次在 `PROJECT_STATE.md` 与冻结任务快照中**跨 Worker 累计传递**，连续 **3 轮仍失败**时立即触发熔断停手并汇报用户，绝不因重新派工或更换 Worker 清零计数。

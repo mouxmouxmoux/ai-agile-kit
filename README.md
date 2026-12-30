@@ -1,6 +1,6 @@
-# AI-Agile Kit 使用说明书（V3.0）
+# AI-Agile Kit 使用说明书（V3.1）
 
-> 一套跨 AI 工具通用（Antigravity / Codex / Cursor / Claude Code）的 **Spec-Driven（规格驱动）+ Human-in-the-Loop Gate（关卡制人机协同）+ 奥卡姆剃刀 + 多级 Agent 协作（Lead · Advisor · Worker）** 敏捷研发模板库。
+> 一套跨 AI 工具通用（Antigravity / Codex / Cursor / Claude Code）的 **Spec-Driven（规格驱动）+ Human-in-the-Loop Gate（关卡制人机协同）+ 奥卡姆剃刀 + 多级 Agent 协作（Lead · Advisor · Worker · Swarm 化 `agent-cast` 辅助层）** 敏捷研发模板库。
 
 ---
 
@@ -9,7 +9,7 @@
 - [二、首次准备（仅需做一次）](#二首次准备仅需做一次)
 - [三、新项目快速启动（3 步上手）](#三新项目快速启动3-步上手)
 - [四、逐阶段实战操作手册（Stage 0 ~ Stage 9）](#四逐阶段实战操作手册stage-0--stage-9)
-- [四点五、多级 Agent 协作机制（V3.0 新增）](#四点五多级-agent-协作机制v30-新增)
+- [四点五、多级 Agent 协作机制与 Swarm 化辅助层（V3.1 升级）](#四点五多级-agent-协作机制与-swarm-化辅助层v31-升级)
 - [五、高频口令速查表（直接复制）](#五高频口令速查表直接复制)
 - [六、实战 FAQ 与避坑指南](#六实战-faq-与避坑指南)
 - [七、模板库文件职责总览](#七模板库文件职责总览)
@@ -42,6 +42,7 @@ AI 写代码最容易翻车的 4 个原因：**没聊清需求就乱写、长对
   - **Antigravity / Codex / Cursor**：原生自动识别根目录的 `AGENTS.md`。
   - **Claude Code**：自动识别根目录的 `CLAUDE.md`（内部已指向 `AGENTS.md`）。
 - **外部工具链（仅 L2 / L3 项目按需）**：
+  - **多 Agent 调度辅助**：本机安装 **Python 3.9+**（纯标准库，零第三方依赖，供 `tools/agile_cast.py` 运行）与 `agent-cast` 技能。
   - **UI 视觉设计**：配置 `stitch-mcp`（仅 L3 全栈项目需要）。
   - **项目管理（二选一）**：配置 `mcp-server-tapd`（TAPD 模式），或本机安装并登录 `gh` CLI / GitHub MCP（GitHub 模式）。
 
@@ -66,7 +67,7 @@ AI 会一次性问你 **3 个选择题**：
    - **L2 无 UI 系统**（后端 API / CLI / 自动化服务）：走完整业务与技术闭环，自动跳过 UI 说明书与 Stitch。
    - **L3 标准全栈业务系统**（带前端界面的完整产品）：走 Stage 0 ~ Stage 9 全流程。
 2. **项目管理工具**：选 `TAPD`、`GitHub` 或 `无（仅 L1）`。
-3. **模型与审核档位（+ L3 是否启用 Stitch）**：一次性确认本项目的 **Lead（主控）、一般审核（默认它审）、重要节点审核、异构双重审核、自动补位/仲裁模型**及 **Worker（常规执行）** 绑定（写入 `PROJECT_STATE.md` 后，后续全流程自动按档位执行，无需每次手动指定模型）。
+3. **多 Agent 成员声明表（+ L3 是否启用 Stitch）**：一次性确认本项目的声明式成员与模型家族表（`lead`、`worker`、`light-review`、`deep-review`、`cross-review`、`fallback`/`arbiter`，写入 `PROJECT_STATE.md` 第 1.1 节后，后续由 `tools/agile_cast.py` 自动路由并校验异构，无需每次手动选模型）。
 
 你回答完这 3 个问题后，AI 会自动填好 `PROJECT_STATE.md` 并把被裁剪的阶段标为 `SKIPPED`，直接带你进入 Stage 1。
 
@@ -184,17 +185,17 @@ AI 会全自动完成以下 6 步闭环：
 
 ---
 
-## 四点五、多级 Agent 协作机制（V3.0 新增）
+## 四点五、多级 Agent 协作机制与 Swarm 化辅助层（V3.1 升级）
 
-依托本机 [`agent-cast`](https://github.com/KKKKhazix/khazix-skills/tree/main/agent-cast) 技能，你可以把不同模型的强项编排进敏捷闭环，同时守住单写者与防失控红线：
+依托本机 [`agent-cast`](https://github.com/KKKKhazix/khazix-skills/tree/main/agent-cast) 技能与本仓库内置的纯标准库辅助脚本 `tools/agile_cast.py`（借鉴 Swarm 的角色自动路由、冻结任务快照与全批守卫思想，**不依赖任何特定宿主独占能力，100% 跨工具通用**），你可以把不同外部 CLI 模型的强项编排进敏捷闭环：
 
-| 角色 | 职责与边界 | 推荐配置示例（标准 `agent-cast` 成员名或自定义别名，填在 `PROJECT_STATE.md`） |
+| 角色 | 职责与边界 | 声明表示例（填在 `PROJECT_STATE.md` 第 1.1 节，行序即同级顺位） |
 | :--- | :--- | :--- |
-| **Lead（主控）** | 唯一对接你；默认专注**调度与把关**——拆解、与顾问聊方案、派工、同步最新主干并亲自复跑验证、核实审计线索、串行合并与留痕（极小改动、强依赖对话上下文的轻量文档或未配 Worker 时可直出；除状态中枢/留痕更新及有新增确定性回归用例覆盖的普通 Bug 外仍须外部它审） | `antigravity`（如 Antigravity · `Gemini 4 Neon`） |
-| **Advisor（顾问审计）** | 只读参与；在 Stage 0 一次性配置好各审核档位后自动按档位执行，无需每次点名（未装 `agent-cast` 可在 Stage 0 预授权 `native-subagent`）：<br>• **一般审核**：普通阶段门禁（Stage 1.2/2.2/4.2/5.2、L1 门禁）与低/普通风险 Story 1 轮它审（底层模型须与执行者不同且优先跨家族）<br>• **重要节点审核**：L2/L3 重要节点（Stage 3.2/6.2/7.3/9.2、高风险 Story/Bug、里程碑）直接按清单深度审查（`plan`/`check`/`review`/`ask`）<br>• **异构双重审核**：同一事项两轮复核须用底层不同模型（优先跨家族）交叉复核；**任意节点**未决 `高（Blocker）` 分歧均由 Lead 登记升级由你裁决；**重要节点**若两轮仍就**高级问题**无法达成共识，Lead 会**询问你是否启动第 3 轮仲裁审核** | 按本机实际可用模型在 `PROJECT_STATE.md` 自由绑定（参考示例：一般审核 `sol(gpt-6.2-sol)`；重要节点/跨家族双审 `astra(gpt-6.3-astra)` + `opus(claude-opus-5-5)`；兜底/仲裁 `carbon(gemini-4-carbon)`） |
-| **Worker（常规执行）** | 默认承担边界清晰的常规编码、单测与结构化长文档草稿；编码类在独立 `git worktree` 内按 `templates/10_task_brief.md` 执行与自测，文档类仅输出草稿交 Lead 写入 `docs/`；严禁越界改文件、提交、碰 Tracker 或再转派 | `dsh(deepseek)`（与审核成员跨家族错开，可按需配置多个 Worker 并行） |
+| **Lead（主控）** | 唯一对接你；默认专注**调度与把关**——借助 `tools/agile_cast.py` 完成并行准入（`preflight`）、批量建 worktree 与冻结任务生成（`prepare-work` / `prepare-draft`）、全批事后越界检测（`verify-guard`）、确定性路由审查（`prepare-review`）与安全回收（`cleanup`），同步最新主干后亲自复跑验证与串行合并 | `antigravity`（`google` / `gemini-4-neon` / `lead`） |
+| **Worker（常规执行）** | 承担边界清晰的常规编码、单测与结构化长文档草稿；编码类在独立 `git worktree` 中由 Lead 宿主后台并发拉起，文档类经 `prepare-draft` 走只读 `ask` 通道仅输出草稿 | `dsh`（`deepseek` / `deepseek-reasoner` / `worker`） |
+| **Advisor（顾问审计）** | 只读参与，由 `prepare-review` 按 `PROJECT_STATE.md` 声明表自动完成**跨家族优先 + 同级行序**路由与 `--diff` 防漏审校验，支持 `--skip-member` 跳过冷却成员、支持 Stage 6 `plan` 场景，第 3 轮仲裁直接核验 `PROJECT_STATE.md` 用户授权记录 | 一般审核 `sol`；重要节点/跨家族双审 `astra` + `opus`；兜底/仲裁 `carbon` |
 
-> 💡 **成员名与授权提示**：标准安装的 `agent-cast` 内置成员名为 `codex`、`claude`、`antigravity` 等；若你通过 `cast.py member` 注册了专属模型别名（如 `astra`、`opus`、`carbon`、`sol`、`neon`），在 Stage 0 填入 `PROJECT_STATE.md` 并注明底层实际模型即可（同一模型的本地 CLI 成员优先于其他通道）。Lead 调用 `agent-cast` 时必须显式传入 `--to <已授权成员> --me <Lead成员>`；仅当剩余可用且已授权的本地 CLI 成员无法组成异构组合时，才启用已授权兜底模型补位，第 3 轮仲裁则始终先征得你同意。
+> 💡 **成员名与离线自测提示**：`tools/agile_cast.py` 只认 `PROJECT_STATE.md` 声明表中的模型家族与底层模型说明（自动剥离 `-low/-medium/-high/-xhigh/-max/-none` 深度后缀），零猜测、防伪异构。模板维护者可通过 `python -m unittest tools/verify_agile_cast.py -v` 一键跑通全量离线测试（零网络与 LLM 额度消耗，且命名避开 `pytest` 默认收集规则）。
 
 **触发时机与并行协议**：
 - 完整的按风险分级审计矩阵（L1 单线程 vs L2/L3 必审节点）与 Stage 8 `git worktree` 并行隔离合并流程，以 [`WORKFLOW.md` 第五节](./WORKFLOW.md#五-多级-agent-协作协议lead--advisor--worker) 为唯一事实来源，本说明书不重复列举以防漂移。
@@ -247,8 +248,11 @@ ai-agile-kit/
 ├── README.md                 # 本使用说明书（给人类看，AI 日常执行无需加载）
 ├── AGENTS.md                 # 核心宪法：奥卡姆剃刀、极简闭环、防偷跑硬锁、SSOT 变更协议
 ├── CLAUDE.md                 # Claude Code 极简入口（指向 AGENTS.md）
-├── PROJECT_STATE.md          # 跨会话/跨 AI 状态中枢（分级、工具链、LOCKED 门禁、实时进度）
+├── PROJECT_STATE.md          # 跨会话/跨 AI 状态中枢（分级、声明式成员表、LOCKED 门禁、实时进度）
 ├── WORKFLOW.md               # Stage 0~9 完整 SOP + 分级裁剪 + 内置它审清单 + TAPD/GitHub 双轨手册
+├── tools/                    # V3.1 纯标准库多 Agent 辅助层（日常按命令调用，勿将源码读入业务上下文）
+│   ├── agile_cast.py         # 6 子命令辅助脚本（preflight/prepare-work/prepare-draft/verify-guard/prepare-review/cleanup）
+│   └── verify_agile_cast.py  # 离线 unittest 测试集（命名为 verify_*.py 避开用户项目 pytest 自动收集）
 └── templates/                # 8 份面向 AI 可执行的精炼模板（新项目实际产物统一输出到 docs/）
     ├── 00_spec_l1.md         # L1 极简规格模板（1 页合并需求与技术，跳过 Stage 2~7）
     ├── 01_requirements.md    # 业务需求采集书模板（含 Out of Scope 清单）
@@ -257,7 +261,7 @@ ai-agile-kit/
     ├── 04_ui_spec.md         # UI 规划模板（极简路由、交互态、空/错态、二次确认）
     ├── 06_tech_spec.md       # 轻量技术方案与数据模型模板（栈、表结构、API 契约、标准验证命令）
     ├── 09_release_gate.md    # 上线前硬核对单与 Release Notes 模板
-    └── 10_task_brief.md      # 多 Agent 任务交接单模板（对齐 agent-cast 字段、基线 SHA 与文件白名单）
+    └── 10_task_brief.md      # 冻结任务快照模板（对齐 agent-cast 与 agile_cast.py）
 ```
 
 ---

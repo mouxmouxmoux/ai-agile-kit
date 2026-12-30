@@ -16,8 +16,20 @@
 | **UI 设计工具** | `待选择 (stitch / none)` | L3 默认 `stitch`；L1/L2 填 `none` |
 | **Stitch Project ID** | `待填写 / N/A` | 关联的 Stitch 项目 ID |
 | **标准验证命令** | `待填写` | Stage 6 / M0 锁定（如 `npm test && npm run build`），Stage 8 必跑 |
-| **默认模型与审核绑定** | `待确认（Stage 0 填写）` | Stage 0 与用户一次性确认并写入本表后，后续全流程直接按配置执行，无需每次显式指定（填写本机 `agent-cast` 成员名并注明底层模型与通道，本地 CLI 与跨家族组合优先；未装 `agent-cast` 可在 Stage 0 预授权填 `native-subagent` 统一走原生只读 Subagent，无需逐点询问；以下示例仅供参考，未确认前不自动外发）：<br>• **Lead（主控调度）**：`待填` *(默认专注沟通/调度/验证/交付，未配 Worker 时兜底执行；供 `--me` 使用；示例：`antigravity(neon)`)*<br>• **一般审核（默认它审）**：`待填` *(承担普通阶段门禁 Stage 1.2/2.2/4.2/5.2、L1 门禁、低/普通风险 Story 及第一关 Spec 审查；底层模型须与执行者不同且优先跨家族；示例：`sol(gpt-6.2-sol CLI)`)*<br>• **重要节点审核（第 1 轮）**：`待填` *(承担 L2/L3 重要节点门禁 Stage 3.2/6.2/7.3/9.2、高风险 Story/Bug 与里程碑审计；示例：`astra(gpt-6.3-astra CLI)`)*<br>• **异构双重审核（第 2 轮）**：`待填` *(底层模型须与第 1 轮及执行者不同且优先跨家族；示例：`opus(claude-opus-5-5 CLI)`)*<br>• **自动补位 / 第 3 轮仲裁**：`待填` *(成员不可用时的已授权自动补位顺位；第 3 轮仲裁每次单独询问用户；示例：`carbon(gemini-4-carbon)`)*<br>• **Worker（常规执行）**：`待填 / N/A` *(默认承担边界清晰的编码与结构化文档草稿，与审核成员跨家族错开；示例：`dsh(deepseek)`)* |
 | **并行与审计策略** | `并发上限: 2 \| 审计: 按风险分级` | L1 填 `单线程 / 默认一般审核（重要节点按需）`；L2/L3 见 `WORKFLOW.md` 第五节 |
+
+### 1.1 多 Agent 成员声明表（Stage 0 确认；表格行序为同级顺位）
+
+> Stage 0 与用户一次性确认并填写下表后，后续全流程由 `tools/agile_cast.py` 自动按“级别 / 阶段 / 风险 / 关卡 / 轮次”查表校验异构与授权，无需每次手动指定模型（**下表为默认示意，Stage 0 须按本机实际 `agent-cast` 成员与模型确认后再启用**；未装 `agent-cast` 可在 Stage 0 预授权 `native-subagent` 统一走原生只读 Subagent）。
+
+| 成员名 | 模型家族 | 底层模型说明 | 授权用途（逗号分隔） |
+| :--- | :--- | :--- | :--- |
+| `antigravity` | `google` | `gemini-4-neon` | `lead` |
+| `dsh` | `deepseek` | `deepseek-reasoner` | `worker` |
+| `sol` | `openai` | `gpt-6.2-sol` | `worker, light-review` |
+| `astra` | `openai` | `gpt-6.3-astra` | `deep-review, cross-review` |
+| `opus` | `anthropic` | `claude-opus-5-5` | `deep-review, cross-review` |
+| `carbon` | `google` | `gemini-4-carbon-high` | `fallback, arbiter` |
 
 ---
 
@@ -43,7 +55,7 @@
 ## 3. 开发期实时进度（Stage 8 使用，单线程/并行通用）
 
 - **当前 Milestone**：`待开始`（基线 Commit SHA：`待记录`，供里程碑审查 `--diff` 使用）
-- **未决高级分歧（待用户裁决）**：`无` *(格式：`<节点/Story> | 分歧摘要 | 已参与轮次与成员 | 用户选择：直接裁决 / 启用第3轮(<成员>)`)*
+- **未决高级分歧（待用户裁决）**：`无` *(格式：`<规范键名，如 stage-3 / story-101 / bug-12 / milestone-M1> | 分歧摘要 | 已参与轮次与成员 | 用户选择：直接裁决 / 启用第3轮(<成员>)`)*
 
 | Story / Issue | 风险等级 | 执行者（Lead/Worker） | 分支 / Worktree | 任务基线 SHA | 失败对象与轮次 | 状态 | 阻塞 / 交付进度 / 备注 |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
