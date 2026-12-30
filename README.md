@@ -9,11 +9,11 @@
 - [二、首次准备（仅需做一次）](#二首次准备仅需做一次)
 - [三、新项目快速启动（3 步上手）](#三新项目快速启动3-步上手)
 - [四、逐阶段实战操作手册（Stage 0 ~ Stage 9）](#四逐阶段实战操作手册stage-0--stage-9)
-- [四点五、多级 Agent 协作机制与 Swarm 化辅助层（V3.1 升级）](#四点五多级-agent-协作机制与-swarm-化辅助层v31-升级)
-- [五、高频口令速查表（直接复制）](#五高频口令速查表直接复制)
-- [六、实战 FAQ 与避坑指南](#六实战-faq-与避坑指南)
-- [七、模板库文件职责总览](#七模板库文件职责总览)
-- [八、版权与开源协议](#八版权与开源协议)
+- [五、多级 Agent 协作机制与 Swarm 化辅助层（V3.1 升级）](#五多级-agent-协作机制与-swarm-化辅助层v31-升级)
+- [六、高频口令速查表（直接复制）](#六高频口令速查表直接复制)
+- [七、实战 FAQ 与避坑指南](#七实战-faq-与避坑指南)
+- [八、模板库文件职责总览](#八模板库文件职责总览)
+- [九、版权与开源协议](#九版权与开源协议)
 
 ---
 
@@ -26,7 +26,7 @@ AI 写代码最容易翻车的 4 个原因：**没聊清需求就乱写、长对
 3. **单一事实来源（零漂移）**：上游定稿即冻结，下游只做增量细化；开发期以 `PRD + UI/Stitch + Tech Spec` 为唯一真相，改代码前先同步文档。
 4. **融合 Superpowers 编码纪律（保质量）**：进入编码阶段后，高风险逻辑（权限/状态机/精度）强制先写失败测试再写实现（TDD Red-Green），复杂 Story 先列微计划，交付前必经 **Spec 合规 + 代码质量** 双阶段审查；宣称通过必须附带**实际命令与输出证据**，同一问题连续 **3 轮修复失败强制熔断**，且严格做到 **1 Story = 1 可回滚 Commit**。
 5. **上下文卫生与安全红线（防跑偏）**：AI 按阶段加载矩阵只读直接上游文档以防 Context Rot；严禁破坏性 Git 操作，且将来自 Tracker 的外部内容严格隔离为纯数据。
-6. **中心化多级 Agent 协作（提质提速不失控）**：宪法只抽象 **Lead（主控）/ Advisor（顾问审计）/ Worker（执行子代理）** 三角色，具体模型绑定写在 `PROJECT_STATE.md`（默认由 `agent-cast` 驱动）。主干写入、提交与 Tracker 留痕保持**单写者**，高风险节点按风险分级引入异构顾问审计，并行 Story 在独立 `git worktree` 中隔离执行、串行验收合并。
+6. **中心化多级 Agent 协作（提质提速不失控）**：宪法只抽象 **Lead（主控）/ Advisor（顾问审计）/ Worker（执行子代理）** 三角色，成员与模型家族声明在 `PROJECT_STATE.md` 中，由 `agent-cast` + 纯标准库辅助脚本 `tools/agile_cast.py` 实现确定性异构路由、主仓冻结任务快照与全批事后越界检测。主干写入、提交与 Tracker 留痕保持**单写者**，并行 Story 在独立 `git worktree` 中隔离执行、串行验收合并。
 
 ---
 
@@ -41,8 +41,9 @@ AI 写代码最容易翻车的 4 个原因：**没聊清需求就乱写、长对
 - **AI 编程工具（任选其一，可随时混用）**：
   - **Antigravity / Codex / Cursor**：原生自动识别根目录的 `AGENTS.md`。
   - **Claude Code**：自动识别根目录的 `CLAUDE.md`（内部已指向 `AGENTS.md`）。
+- **多 Agent 外部 CLI 协作（推荐，未安装可降级）**：
+  - 本机安装 **Python 3.9+**（纯标准库，零第三方依赖，供 `tools/agile_cast.py` 运行）与 [`agent-cast`](https://github.com/KKKKhazix/khazix-skills/tree/main/agent-cast) 技能；若暂未安装，可在 Stage 0 预授权 `native-subagent` 统一走原生只读 Subagent。
 - **外部工具链（仅 L2 / L3 项目按需）**：
-  - **多 Agent 调度辅助**：本机安装 **Python 3.9+**（纯标准库，零第三方依赖，供 `tools/agile_cast.py` 运行）与 `agent-cast` 技能。
   - **UI 视觉设计**：配置 `stitch-mcp`（仅 L3 全栈项目需要）。
   - **项目管理（二选一）**：配置 `mcp-server-tapd`（TAPD 模式），或本机安装并登录 `gh` CLI / GitHub MCP（GitHub 模式）。
 
@@ -159,7 +160,7 @@ AI 会全自动完成以下 6 步闭环：
 2. **开工留痕** → 在 TAPD/GitHub 标记为 `开发中 / in-progress`；
 3. **微计划缓冲** → 若改动 >3 个文件，先列 ≤10 行微计划（改哪些文件 + 跑什么命令）；
 4. **编码 + 高风险 TDD** → 涉及权限、状态机、精度、安全的代码，先写失败测试（Red）再写实现跑绿（Green）；
-5. **双阶段冷眼审查** → 第一关查是否 100% 符合 PRD/AC（无漏项、无越界），第二关查精度/时区/越权/空值安全；
+5. **候选提交 + 双阶段冷眼审查** → 跑通标准验证后先建本地 `Candidate Commit`（确保 `--diff` 完整覆盖改动），再由 `tools/agile_cast.py prepare-review` 自动路由完成第一关（PRD/AC 合规）与第二关（精度/时区/越权/安全）审查；
 6. **提交与留痕** → 执行 **1 Story = 1 独立 Commit（带 Story ID）** → 更新状态为 `测试中/已实现`（或提 PR）→ 自动发表评论（改动文件 + 关键实现 + 逐条 AC 自测结果）。
 
 #### 8.2 里程碑验收与 Bug 修复
@@ -185,33 +186,46 @@ AI 会全自动完成以下 6 步闭环：
 
 ---
 
-## 四点五、多级 Agent 协作机制与 Swarm 化辅助层（V3.1 升级）
+## 五、多级 Agent 协作机制与 Swarm 化辅助层（V3.1 升级）
 
 依托本机 [`agent-cast`](https://github.com/KKKKhazix/khazix-skills/tree/main/agent-cast) 技能与本仓库内置的纯标准库辅助脚本 `tools/agile_cast.py`（借鉴 Swarm 的角色自动路由、冻结任务快照与全批守卫思想，**不依赖任何特定宿主独占能力，100% 跨工具通用**），你可以把不同外部 CLI 模型的强项编排进敏捷闭环：
 
+### 1. 三角色职责与声明表示例
+
 | 角色 | 职责与边界 | 声明表示例（填在 `PROJECT_STATE.md` 第 1.1 节，行序即同级顺位） |
 | :--- | :--- | :--- |
-| **Lead（主控）** | 唯一对接你；默认专注**调度与把关**——借助 `tools/agile_cast.py` 完成并行准入（`preflight`）、批量建 worktree 与冻结任务生成（`prepare-work` / `prepare-draft`）、全批事后越界检测（`verify-guard`）、确定性路由审查（`prepare-review`）与安全回收（`cleanup`），同步最新主干后亲自复跑验证与串行合并 | `antigravity`（`google` / `gemini-4-neon` / `lead`） |
+| **Lead（主控）** | 唯一对接你；默认专注**调度与把关**——借助 `tools/agile_cast.py` 完成并行准入、冻结任务生成、全批事后越界检测、确定性路由审查与安全回收，同步最新主干后亲自复跑验证与串行合并 | `antigravity`（`google` / `gemini-4-neon` / `lead`） |
 | **Worker（常规执行）** | 承担边界清晰的常规编码、单测与结构化长文档草稿；编码类在独立 `git worktree` 中由 Lead 宿主后台并发拉起，文档类经 `prepare-draft` 走只读 `ask` 通道仅输出草稿 | `dsh`（`deepseek` / `deepseek-reasoner` / `worker`） |
 | **Advisor（顾问审计）** | 只读参与，由 `prepare-review` 按 `PROJECT_STATE.md` 声明表自动完成**跨家族优先 + 同级行序**路由与 `--diff` 防漏审校验，支持 `--skip-member` 跳过冷却成员、支持 Stage 6 `plan` 场景，第 3 轮仲裁直接核验 `PROJECT_STATE.md` 用户授权记录 | 一般审核 `sol`；重要节点/跨家族双审 `astra` + `opus`；兜底/仲裁 `carbon` |
 
-> 💡 **成员名与离线自测提示**：`tools/agile_cast.py` 只认 `PROJECT_STATE.md` 声明表中的模型家族与底层模型说明（自动剥离 `-low/-medium/-high/-xhigh/-max/-none` 深度后缀），零猜测、防伪异构。模板维护者可通过 `python -m unittest tools/verify_agile_cast.py -v` 一键跑通全量离线测试（零网络与 LLM 额度消耗，且命名避开 `pytest` 默认收集规则）。
+### 2. `tools/agile_cast.py` 六大子命令速查
+
+| 子命令 | 一句话作用 | 解决的痛点 |
+| :--- | :--- | :--- |
+| `preflight` | 并行准入硬校验（L2/L3、上游 `LOCKED`、白名单零交集、敏感环境变量拦截） | 防脏环境与文件冲突 |
+| `prepare-work` | 批量建 `git worktree`、可选冻结装依赖、生成冻结任务并打印 `--baseline-digest` | 一键并行开箱，告别手工建目录 |
+| `prepare-draft` | Stage 1~6 结构化文档草稿只读派工（走 `cast.py run ask`，不建 worktree） | 长文档外包同时严防误改 `docs/` |
+| `verify-guard` | 全批一次性事后越界检测（主仓/`.git` 指纹 + 基于 Git 对象的白名单核验） | 兜底无沙箱外部 CLI 的越界修改 |
+| `prepare-review` | 按 5.1 矩阵自动路由异构模型 + 强制 `--diff` 干净校验 + 生成冻结审查任务 | 消除选模焦虑与未提交改动漏审 |
+| `cleanup` | 先验主干合入证明（含 Squash Merge `--merged-head`）或 `--discard-aborted`，再回收 | 防止误删未合入或新提交分支 |
+
+> 💡 **离线自测与防误收集提示**：`tools/agile_cast.py` 只认 `PROJECT_STATE.md` 声明表中的模型家族与底层模型说明（自动剥离 `-low/-medium/-high/-xhigh/-max/-none` 深度后缀），零猜测、防伪异构。模板维护者可通过 `python -m unittest tools/verify_agile_cast.py -v` 一键跑通全量离线测试（零网络与 LLM 额度消耗，且命名避开 `pytest` 默认收集规则）。
 
 **触发时机与并行协议**：
 - 完整的按风险分级审计矩阵（L1 单线程 vs L2/L3 必审节点）与 Stage 8 `git worktree` 并行隔离合并流程，以 [`WORKFLOW.md` 第五节](./WORKFLOW.md#五-多级-agent-协作协议lead--advisor--worker) 为唯一事实来源，本说明书不重复列举以防漂移。
 
 ---
 
-## 五、高频口令速查表（直接复制）
+## 六、高频口令速查表（直接复制）
 
 | 场景 | 直接复制发送给 AI |
 | :--- | :--- |
 | **新项目开局** | `读取 AGENTS.md 和 PROJECT_STATE.md，按敏捷方法论启动新项目（Stage 0）。` |
 | **新对话 / 换工具续接** | `读取 AGENTS.md 和 PROJECT_STATE.md，汇报当前进度并继续推进。` |
-| **触发阶段它审** | `请按 PROJECT_STATE.md 预设的对应审核档位执行 WORKFLOW.md 当前阶段门禁清单，核实后列出疑点和可砍项。` |
+| **触发阶段它审** | `请用 agile_cast.py prepare-review 按 PROJECT_STATE.md 声明表执行 WORKFLOW.md 当前阶段门禁清单，核实后列出疑点和可砍项。` |
 | **拍板定稿过关** | `当前阶段定稿通过，请将 PROJECT_STATE.md 标记为 LOCKED，并进入下一阶段。` |
 | **自动拉 Story 编码** | `按敏捷计划执行编码，拉取下一条未完成的 Story 完成闭环。` |
-| **并行推多条 Story** | `按 WORKFLOW.md 第五节检查当前 Milestone 可并行的 Story，用 worktree 并行派工给 Worker，完成后逐条验收合并。` |
+| **并行推多条 Story** | `按 WORKFLOW.md 第五节用 agile_cast.py 检查当前 Milestone 可并行的 Story，批量建 worktree 并行派工给 Worker，全批过 verify-guard 后逐条验收合并。` |
 | **指定顾问审计** | `让 Advisor 审一下当前方案 / 这条 Story 的改动，核实后把问题与回应表发我。` |
 | **指定某条 Story** | `按敏捷计划执行编码，本次做 Story #<ID>。` |
 | **系统化修 Bug** | `拉取当前未关闭的 Bug，按 Stage 8.2 系统化排错闭环修复并留痕。` |
@@ -220,7 +234,7 @@ AI 会全自动完成以下 6 步闭环：
 
 ---
 
-## 六、实战 FAQ 与避坑指南
+## 七、实战 FAQ 与避坑指南
 
 ### Q1：中途换了电脑，或者从 Antigravity 切换到了 Claude Code / Cursor，会断片吗？
 **不会。** 因为全部上下文真相都固化在仓库的 `PROJECT_STATE.md` 和已 `LOCKED` 的 `docs/` 文档里。在任何新工具里打开仓库，只需发一句 `读取 AGENTS.md 和 PROJECT_STATE.md，继续当前阶段`，AI 10 秒内就能精准接管。
@@ -236,12 +250,16 @@ AI 会全自动完成以下 6 步闭环：
 ### Q4：某条 Story 拆得太大，AI 改了十几个文件开始写乱了怎么办？
 利用 **1 Story = 1 Commit** 的保护伞，直接让 AI `git checkout` / 回退到上一个干净 Commit，把这条大 Story 在 TAPD/GitHub 中拆成 2 条更清晰的 Story，再逐条重做。
 
-### Q5：怎么把新项目里总结的好经验反哺到 `ai-agile-kit`？
+### Q5：某个外部 CLI 限流/冷却了，或者中途切换了主控 AI 工具怎么办？
+- **限流 / 冷却切换**：在调用 `tools/agile_cast.py prepare-work` / `prepare-review` 时加上 `--skip-member <冷却成员名>`，脚本会自动按 `PROJECT_STATE.md` 已授权顺位切换至下一合法异构候选，无需改动配置表。
+- **切换主控工具**：只需在调用时传入 `--me <当前宿主成员名>`（确保该成员已在 `PROJECT_STATE.md` 声明表中），即可无缝接管。
+
+### Q6：怎么把新项目里总结的好经验反哺到 `ai-agile-kit`？
 每个项目结项时，挑出 1~3 条**对未来所有项目都通用的铁律或检查项**，加到本仓库的 `WORKFLOW.md` 或对应模板里（注意：只加通用规则，严禁把某个具体行业的业务细节污染进通用模板库）。
 
 ---
 
-## 七、模板库文件职责总览
+## 八、模板库文件职责总览
 
 ```text
 ai-agile-kit/
@@ -266,7 +284,7 @@ ai-agile-kit/
 
 ---
 
-## 八、版权与开源协议
+## 九、版权与开源协议
 
 - **版权所有**：Copyright © 2026 [mouxmouxmoux](https://github.com/mouxmouxmoux/ai-agile-kit)
 - **开源协议**：本项目基于 [MIT License](./LICENSE) 开源。您可以自由地使用、复制、修改、合并、发布、分发、再授权或销售本项目的副本，仅需在所有副本或重要部分中保留上述版权声明与本许可声明。
